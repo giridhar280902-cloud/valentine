@@ -19,6 +19,7 @@
             justify-content: center;
             align-items: center;
             overflow: hidden;
+            touch-action: manipulation;
         }
 
         .container {
@@ -32,7 +33,7 @@
         }
 
         h1 {
-            font-size: 3em;
+            font-size: 2.5em;
             color: #ff1744;
             margin-bottom: 20px;
             text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
@@ -68,6 +69,7 @@
             font-weight: bold;
             transition: all 0.3s ease;
             box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            touch-action: manipulation;
         }
 
         #yesBtn {
@@ -85,6 +87,7 @@
             color: white;
             position: absolute;
             left: 60%;
+            transition: none !important;
         }
 
         .celebration {
@@ -160,6 +163,21 @@
             0%, 100% { transform: scale(1); }
             50% { transform: scale(1.05); }
         }
+
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 1.8em;
+            }
+            
+            button {
+                padding: 15px 35px;
+                font-size: 1.2em;
+            }
+            
+            .container {
+                padding: 40px 20px;
+            }
+        }
     </style>
 </head>
 <body>
@@ -186,17 +204,62 @@
         const successMsg = document.getElementById('successMsg');
         const container = document.querySelector('.container');
 
-        // Make the "No" button run away
-        noBtn.addEventListener('mouseenter', () => {
-            const maxX = window.innerWidth - noBtn.offsetWidth - 20;
-            const maxY = window.innerHeight - noBtn.offsetHeight - 20;
+        let isMoving = false;
+
+        function moveNoButton() {
+            if (isMoving) return;
+            isMoving = true;
+
+            const maxX = window.innerWidth - noBtn.offsetWidth - 40;
+            const maxY = window.innerHeight - noBtn.offsetHeight - 40;
             
-            const randomX = Math.random() * maxX;
-            const randomY = Math.random() * maxY;
+            let randomX, randomY;
+            
+            // Ensure button moves far away
+            do {
+                randomX = Math.random() * maxX + 20;
+                randomY = Math.random() * maxY + 20;
+            } while (
+                Math.abs(randomX - noBtn.offsetLeft) < 200 || 
+                Math.abs(randomY - noBtn.offsetTop) < 200
+            );
             
             noBtn.style.position = 'fixed';
             noBtn.style.left = randomX + 'px';
             noBtn.style.top = randomY + 'px';
+            
+            setTimeout(() => {
+                isMoving = false;
+            }, 100);
+        }
+
+        // Desktop hover
+        noBtn.addEventListener('mouseenter', moveNoButton);
+
+        // Mobile/Desktop click attempt - move before click registers
+        noBtn.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            moveNoButton();
+        });
+
+        // Touch events for mobile
+        noBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            moveNoButton();
+        });
+
+        // Extra protection - if somehow clicked, move it
+        noBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            moveNoButton();
+            return false;
+        });
+
+        // Pointer events (modern touch handling)
+        noBtn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            moveNoButton();
         });
 
         // Handle "Yes" click
