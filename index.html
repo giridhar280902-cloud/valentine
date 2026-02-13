@@ -2,13 +2,14 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>💕 Be My Valentine? 💕</title>
     <style>
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
         }
 
         body {
@@ -19,28 +20,34 @@
             justify-content: center;
             align-items: center;
             overflow: hidden;
-            touch-action: manipulation;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            touch-action: pan-y;
         }
 
         .container {
             text-align: center;
-            background: rgba(255, 255, 255, 0.9);
-            padding: 60px 40px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 50px 30px;
             border-radius: 30px;
             box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
-            max-width: 500px;
+            max-width: 90%;
+            width: 450px;
             position: relative;
+            z-index: 1;
         }
 
         h1 {
-            font-size: 2.5em;
+            font-size: 2.2em;
             color: #ff1744;
             margin-bottom: 20px;
             text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+            line-height: 1.3;
         }
 
         .heart-icon {
-            font-size: 5em;
+            font-size: 4em;
             margin: 20px 0;
             animation: heartbeat 1.5s ease-in-out infinite;
         }
@@ -57,37 +64,41 @@
             gap: 20px;
             justify-content: center;
             position: relative;
-            min-height: 80px;
+            min-height: 100px;
         }
 
         button {
-            padding: 20px 50px;
-            font-size: 1.5em;
+            padding: 18px 45px;
+            font-size: 1.3em;
             border: none;
             border-radius: 50px;
             cursor: pointer;
             font-weight: bold;
-            transition: all 0.3s ease;
             box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
-            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
         }
 
         #yesBtn {
             background: linear-gradient(135deg, #ff1744, #ff5252);
             color: white;
+            transition: transform 0.2s ease;
+            position: relative;
+            z-index: 10;
         }
 
-        #yesBtn:hover {
-            transform: scale(1.1);
-            box-shadow: 0 8px 25px rgba(255, 23, 68, 0.4);
+        #yesBtn:active {
+            transform: scale(0.95);
         }
 
         #noBtn {
             background: linear-gradient(135deg, #757575, #9e9e9e);
             color: white;
-            position: absolute;
-            left: 60%;
-            transition: none !important;
+            position: fixed;
+            transition: none;
+            z-index: 5;
+            pointer-events: auto;
         }
 
         .celebration {
@@ -108,14 +119,14 @@
         .balloon {
             position: absolute;
             bottom: -150px;
-            font-size: 4em;
+            font-size: 3em;
             animation: float-up 4s ease-in forwards;
         }
 
         @keyframes float-up {
             to {
                 bottom: 120%;
-                transform: translateX(var(--random-x));
+                transform: translateX(var(--random-x)) rotate(var(--random-rotate));
             }
         }
 
@@ -124,31 +135,34 @@
             font-size: 2em;
             color: #ff1744;
             animation: fall 3s linear forwards;
+            opacity: 0.9;
         }
 
         @keyframes fall {
             to {
                 top: 120%;
                 transform: translateX(var(--random-x)) rotate(360deg);
+                opacity: 0;
             }
         }
 
         .flower {
             position: absolute;
-            font-size: 3em;
+            font-size: 2.5em;
             animation: spin-fall 4s ease-in forwards;
         }
 
         @keyframes spin-fall {
             to {
                 top: 120%;
-                transform: translateX(var(--random-x)) rotate(720deg);
+                transform: translateX(var(--random-x)) rotate(720deg) scale(0.5);
+                opacity: 0;
             }
         }
 
         .success-message {
             display: none;
-            font-size: 2.5em;
+            font-size: 2em;
             color: #ff1744;
             font-weight: bold;
             margin-top: 30px;
@@ -166,16 +180,36 @@
 
         @media (max-width: 600px) {
             h1 {
-                font-size: 1.8em;
+                font-size: 1.6em;
             }
             
             button {
                 padding: 15px 35px;
-                font-size: 1.2em;
+                font-size: 1.1em;
             }
             
             .container {
-                padding: 40px 20px;
+                padding: 40px 25px;
+                max-width: 95%;
+            }
+
+            .heart-icon {
+                font-size: 3.5em;
+            }
+
+            .success-message {
+                font-size: 1.6em;
+            }
+        }
+
+        @media (max-width: 400px) {
+            h1 {
+                font-size: 1.4em;
+            }
+            
+            button {
+                padding: 12px 30px;
+                font-size: 1em;
             }
         }
     </style>
@@ -185,7 +219,7 @@
         <h1>💕 Will You Be My Valentine? 💕</h1>
         <div class="heart-icon">❤️</div>
         
-        <div class="buttons">
+        <div class="buttons" id="buttonContainer">
             <button id="yesBtn">Yes! 💖</button>
             <button id="noBtn">No</button>
         </div>
@@ -202,53 +236,109 @@
         const yesBtn = document.getElementById('yesBtn');
         const celebration = document.getElementById('celebration');
         const successMsg = document.getElementById('successMsg');
-        const container = document.querySelector('.container');
+        const buttonContainer = document.getElementById('buttonContainer');
 
+        let noButtonClicked = false;
         let isMoving = false;
 
-        function moveNoButton() {
+        // Get safe boundaries for button placement
+        function getSafeBoundaries() {
+            const padding = 30;
+            const btnWidth = noBtn.offsetWidth;
+            const btnHeight = noBtn.offsetHeight;
+            
+            return {
+                minX: padding,
+                maxX: window.innerWidth - btnWidth - padding,
+                minY: padding,
+                maxY: window.innerHeight - btnHeight - padding
+            };
+        }
+
+        // Calculate distance between two points
+        function getDistance(x1, y1, x2, y2) {
+            return Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2));
+        }
+
+        // Move the No button to a random position far from current location
+        function moveNoButton(touchX, touchY) {
             if (isMoving) return;
             isMoving = true;
 
-            const maxX = window.innerWidth - noBtn.offsetWidth - 40;
-            const maxY = window.innerHeight - noBtn.offsetHeight - 40;
+            const bounds = getSafeBoundaries();
+            const currentRect = noBtn.getBoundingClientRect();
+            const currentX = currentRect.left;
+            const currentY = currentRect.top;
             
-            let randomX, randomY;
+            let newX, newY;
+            let attempts = 0;
+            const minDistance = 250; // Minimum distance to move
             
-            // Ensure button moves far away
+            // Try to find a position far enough away
             do {
-                randomX = Math.random() * maxX + 20;
-                randomY = Math.random() * maxY + 20;
+                newX = Math.random() * (bounds.maxX - bounds.minX) + bounds.minX;
+                newY = Math.random() * (bounds.maxY - bounds.minY) + bounds.minY;
+                attempts++;
             } while (
-                Math.abs(randomX - noBtn.offsetLeft) < 200 || 
-                Math.abs(randomY - noBtn.offsetTop) < 200
+                attempts < 50 && 
+                (getDistance(currentX, currentY, newX, newY) < minDistance ||
+                (touchX && getDistance(touchX, touchY, newX, newY) < 150))
             );
             
+            // Apply the new position
             noBtn.style.position = 'fixed';
-            noBtn.style.left = randomX + 'px';
-            noBtn.style.top = randomY + 'px';
+            noBtn.style.left = newX + 'px';
+            noBtn.style.top = newY + 'px';
+            noBtn.style.transform = 'none';
             
             setTimeout(() => {
                 isMoving = false;
-            }, 100);
+            }, 50);
         }
 
-        // Desktop hover
-        noBtn.addEventListener('mouseenter', moveNoButton);
+        // Initialize No button position
+        function initNoButton() {
+            const yesRect = yesBtn.getBoundingClientRect();
+            noBtn.style.position = 'fixed';
+            noBtn.style.left = (yesRect.right + 20) + 'px';
+            noBtn.style.top = yesRect.top + 'px';
+        }
 
-        // Mobile/Desktop click attempt - move before click registers
+        // Wait for layout to complete
+        setTimeout(initNoButton, 100);
+
+        // Prevent all interaction methods with No button
+        
+        // Desktop: mouse hover
+        noBtn.addEventListener('mouseenter', () => {
+            moveNoButton();
+        });
+
+        // Desktop: mouse down (before click)
         noBtn.addEventListener('mousedown', (e) => {
             e.preventDefault();
-            moveNoButton();
+            e.stopPropagation();
+            moveNoButton(e.clientX, e.clientY);
+            return false;
         });
 
-        // Touch events for mobile
+        // Mobile: touch start
         noBtn.addEventListener('touchstart', (e) => {
             e.preventDefault();
-            moveNoButton();
-        });
+            e.stopPropagation();
+            const touch = e.touches[0];
+            moveNoButton(touch.clientX, touch.clientY);
+            return false;
+        }, { passive: false });
 
-        // Extra protection - if somehow clicked, move it
+        // Mobile: touch move (if finger moves while touching)
+        noBtn.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            return false;
+        }, { passive: false });
+
+        // Backup: actual click event
         noBtn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -256,10 +346,16 @@
             return false;
         });
 
-        // Pointer events (modern touch handling)
+        // Modern pointer events (covers both mouse and touch)
         noBtn.addEventListener('pointerdown', (e) => {
             e.preventDefault();
-            moveNoButton();
+            e.stopPropagation();
+            moveNoButton(e.clientX, e.clientY);
+            return false;
+        });
+
+        noBtn.addEventListener('pointerenter', (e) => {
+            moveNoButton(e.clientX, e.clientY);
         });
 
         // Handle "Yes" click
@@ -274,73 +370,86 @@
             // Show celebration
             celebration.classList.add('active');
             
-            // Create balloons
+            // Trigger confetti
             createBalloons();
-            
-            // Create hearts
             createHearts();
-            
-            // Create flowers
             createFlowers();
             
-            // Continue animation
-            setInterval(() => {
+            // Continue heart animation
+            const heartInterval = setInterval(() => {
                 createHearts();
-            }, 500);
+            }, 600);
+
+            // Stop after 10 seconds
+            setTimeout(() => {
+                clearInterval(heartInterval);
+            }, 10000);
         });
 
         function createBalloons() {
-            const balloonEmojis = ['🎈', '🎈', '🎈', '🎈', '🎈'];
-            const colors = ['red', 'pink', 'crimson'];
-            
-            for (let i = 0; i < 15; i++) {
+            for (let i = 0; i < 20; i++) {
                 setTimeout(() => {
                     const balloon = document.createElement('div');
                     balloon.className = 'balloon';
                     balloon.textContent = '🎈';
                     balloon.style.left = Math.random() * 100 + '%';
-                    balloon.style.setProperty('--random-x', (Math.random() - 0.5) * 200 + 'px');
+                    balloon.style.setProperty('--random-x', (Math.random() - 0.5) * 300 + 'px');
+                    balloon.style.setProperty('--random-rotate', (Math.random() - 0.5) * 360 + 'deg');
                     balloon.style.animationDelay = Math.random() * 0.5 + 's';
                     celebration.appendChild(balloon);
                     
-                    setTimeout(() => balloon.remove(), 4000);
-                }, i * 200);
+                    setTimeout(() => balloon.remove(), 4500);
+                }, i * 150);
             }
         }
 
         function createHearts() {
-            for (let i = 0; i < 5; i++) {
+            for (let i = 0; i < 6; i++) {
                 const heart = document.createElement('div');
                 heart.className = 'heart';
                 heart.textContent = '❤️';
                 heart.style.left = Math.random() * 100 + '%';
                 heart.style.top = '-50px';
-                heart.style.setProperty('--random-x', (Math.random() - 0.5) * 300 + 'px');
-                heart.style.animationDelay = Math.random() * 0.5 + 's';
+                heart.style.setProperty('--random-x', (Math.random() - 0.5) * 400 + 'px');
+                heart.style.animationDelay = Math.random() * 0.3 + 's';
                 celebration.appendChild(heart);
                 
-                setTimeout(() => heart.remove(), 3000);
+                setTimeout(() => heart.remove(), 3500);
             }
         }
 
         function createFlowers() {
-            const flowers = ['🌹', '💐', '🌺', '🌸', '🌷'];
+            const flowers = ['🌹', '💐', '🌺', '🌸', '🌷', '💝'];
             
-            for (let i = 0; i < 10; i++) {
+            for (let i = 0; i < 15; i++) {
                 setTimeout(() => {
                     const flower = document.createElement('div');
                     flower.className = 'flower';
                     flower.textContent = flowers[Math.floor(Math.random() * flowers.length)];
                     flower.style.left = Math.random() * 100 + '%';
                     flower.style.top = '-50px';
-                    flower.style.setProperty('--random-x', (Math.random() - 0.5) * 400 + 'px');
+                    flower.style.setProperty('--random-x', (Math.random() - 0.5) * 500 + 'px');
                     flower.style.animationDelay = Math.random() * 0.5 + 's';
                     celebration.appendChild(flower);
                     
-                    setTimeout(() => flower.remove(), 4000);
-                }, i * 300);
+                    setTimeout(() => flower.remove(), 4500);
+                }, i * 250);
             }
         }
+
+        // Reposition No button on window resize
+        window.addEventListener('resize', () => {
+            if (noBtn.style.display !== 'none') {
+                const bounds = getSafeBoundaries();
+                const currentLeft = parseInt(noBtn.style.left) || 0;
+                const currentTop = parseInt(noBtn.style.top) || 0;
+                
+                // Keep button within bounds after resize
+                noBtn.style.left = Math.min(Math.max(currentLeft, bounds.minX), bounds.maxX) + 'px';
+                noBtn.style.top = Math.min(Math.max(currentTop, bounds.minY), bounds.maxY) + 'px';
+            }
+        });
     </script>
 </body>
 </html>
+
